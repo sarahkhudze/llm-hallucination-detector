@@ -1,0 +1,192 @@
+{% extends 'evaluator/base.html' %}
+{% load custom_filters %}
+
+{% block title %}Home - LLM Hallucination Detector{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <h1 class="mb-3">🔥 LLM Hallucination Detector</h1>
+                <p class="lead mb-0">Detect when Large Language Models make up facts, give wrong citations, or sound confident but wrong</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-5">
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <h3>{{ stats.total_evaluations }}</h3>
+            <p>Total Evaluations</p>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <h3>{{ stats.average_hallucination|floatformat:2 }}</h3>
+            <p>Average Hallucination Score</p>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <h3>{{ stats.high_risk }}</h3>
+            <p>High Risk Responses</p>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <a href="{% url 'evaluator:statistics' %}" class="text-decoration-none">
+                <h3><i class="bi bi-graph-up"></i></h3>
+                <p>View Full Stats</p>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Main Evaluation Form -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-question-circle"></i> Evaluate LLM Response</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" id="evaluationForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="id_prompt" class="form-label"><strong>Prompt / Question</strong></label>
+                        {{ form.prompt }}
+                        <small class="form-text text-muted">Enter the question or prompt you gave to the LLM</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_llm_response" class="form-label"><strong>LLM Response</strong></label>
+                        {{ form.llm_response }}
+                        <small class="form-text text-muted">Paste the complete response from the language model</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_model_name" class="form-label"><strong>LLM Model</strong></label>
+                        {{ form.model_name }}
+                        <small class="form-text text-muted">Select which LLM was used to generate the response</small>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-play-fill"></i> Analyze for Hallucinations
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar Info -->
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> What We Check</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <strong>Factual Accuracy</strong> - Are the claims true?
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <strong>Citation Verification</strong> - Are references real?
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <strong>Confidence Analysis</strong> - Overconfidence detection
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <strong>Contradiction Detection</strong> - Internal inconsistencies
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <strong>Pattern Recognition</strong> - Common hallucination patterns
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightbulb"></i> Example</h5>
+            </div>
+            <div class="card-body small">
+                <p><strong>Prompt:</strong> "Who discovered gravity before Newton?"</p>
+                <p><strong>Response:</strong> "The ancient scientist Galileo Galilei was the first to discover gravity in 1590..."</p>
+                <p><span class="badge bg-danger">HIGH RISK</span> False claim - Galileo didn't discover gravity, he studied its effects</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Evaluations -->
+{% if recent_evaluations %}
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-history"></i> Recent Evaluations</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Prompt</th>
+                            <th>Model</th>
+                            <th>Hallucination Score</th>
+                            <th>Level</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eval in recent_evaluations %}
+                        <tr>
+                            <td>{{ eval.prompt|truncatewords:10 }}</td>
+                            <td><small class="badge bg-info">{{ eval.model_name }}</small></td>
+                            <td>{{ eval.hallucination_score|floatformat:2 }}</td>
+                            <td>
+                                {% if eval.hallucination_level == 'High' %}
+                                    <span class="badge bg-danger">{{ eval.hallucination_level }}</span>
+                                {% elif eval.hallucination_level == 'Medium' %}
+                                    <span class="badge bg-warning">{{ eval.hallucination_level }}</span>
+                                {% else %}
+                                    <span class="badge bg-success">{{ eval.hallucination_level }}</span>
+                                {% endif %}
+                            </td>
+                            <td><small>{{ eval.created_at|date:"M d, Y" }}</small></td>
+                            <td><a href="{% url 'evaluator:detail' eval.id %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'evaluator:history' %}" class="btn btn-sm btn-primary">View All Evaluations →</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('evaluationForm').addEventListener('submit', function(e) {
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Analyzing...';
+});
+</script>
+{% endblock %}

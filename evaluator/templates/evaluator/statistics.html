@@ -1,0 +1,243 @@
+{% extends 'evaluator/base.html' %}
+{% load custom_filters %}
+
+{% block title %}Statistics - LLM Hallucination Detector{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3"><i class="bi bi-graph-up"></i> Statistics & Analytics</h2>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-5">
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <h3>{{ total_evaluations }}</h3>
+            <p>Total Evaluations</p>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <h3>{{ avg_hallucination|floatformat:2 }}</h3>
+            <p>Average Hallucination</p>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <h3>{{ high_risk }}</h3>
+            <p>🚨 High Risk</p>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-box">
+            <h3 style="color: #ffc107;">{{ medium_risk }}</h3>
+            <p>⚠️ Medium Risk</p>
+        </div>
+    </div>
+</div>
+
+<!-- Risk Distribution -->
+<div class="row mb-5">
+    <div class="col-lg-6 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Risk Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4 mb-3">
+                        <div style="font-size: 2.5rem; color: #198754; font-weight: bold;">{{ low_risk }}</div>
+                        <p class="text-muted mb-0">✅ Low Risk</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div style="font-size: 2.5rem; color: #ffc107; font-weight: bold;">{{ medium_risk }}</div>
+                        <p class="text-muted mb-0">⚠️ Medium Risk</p>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div style="font-size: 2.5rem; color: #dc3545; font-weight: bold;">{{ high_risk }}</div>
+                        <p class="text-muted mb-0">🚨 High Risk</p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <!-- Distribution bars -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Low Risk</span>
+                        <span>
+                            {% widthratio low_risk total_evaluations 100 %}%
+                        </span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {% widthratio low_risk total_evaluations 100 %}%"></div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Medium Risk</span>
+                        <span>
+                            {% widthratio medium_risk total_evaluations 100 %}%
+                        </span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-warning" role="progressbar" style="width: {% widthratio medium_risk total_evaluations 100 %}%"></div>
+                    </div>
+                </div>
+                
+                <div class="mb-0">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>High Risk</span>
+                        <span>
+                            {% widthratio high_risk total_evaluations 100 %}%
+                        </span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-danger" role="progressbar" style="width: {% widthratio high_risk total_evaluations 100 %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Hallucination Types -->
+    <div class="col-lg-6 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bug"></i> Hallucination Types</h5>
+            </div>
+            <div class="card-body">
+                {% if hallucination_types %}
+                    <ul class="list-unstyled">
+                        {% for type_data in hallucination_types %}
+                        <li class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span>
+                                    {% if type_data.hallucination_type == 'FABRICATION' %}
+                                        📝 Fabricated Facts
+                                    {% elif type_data.hallucination_type == 'CITATION_ERROR' %}
+                                        📚 Citation Error
+                                    {% elif type_data.hallucination_type == 'CONTRADICTION' %}
+                                        🔀 Contradiction
+                                    {% elif type_data.hallucination_type == 'OVERCONFIDENCE' %}
+                                        💪 Overconfidence
+                                    {% else %}
+                                        ❓ Ambiguity
+                                    {% endif %}
+                                </span>
+                                <span class="badge bg-primary">{{ type_data.count }}</span>
+                            </div>
+                            <div class="progress" style="height: 5px;">
+                                <div class="progress-bar" role="progressbar" style="width: 50%"></div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted text-center py-3">No hallucination patterns detected yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Models -->
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-robot"></i> Model Performance</h5>
+            </div>
+            {% if top_models %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Model</th>
+                            <th>Total Evaluations</th>
+                            <th>Average Hallucination Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for model in top_models %}
+                        <tr>
+                            <td><strong>{{ model.model_name }}</strong></td>
+                            <td><span class="badge bg-info">{{ model.count }}</span></td>
+                            <td>
+                                {% if model.avg_score >= 0.7 %}
+                                    <span class="badge bg-danger">{{ model.avg_score|floatformat:2 }}</span>
+                                {% elif model.avg_score >= 0.4 %}
+                                    <span class="badge bg-warning">{{ model.avg_score|floatformat:2 }}</span>
+                                {% else %}
+                                    <span class="badge bg-success">{{ model.avg_score|floatformat:2 }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="card-body text-center text-muted py-3">
+                No model data available yet
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Trend Chart -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> 7-Day Trend</h5>
+            </div>
+            <div class="card-body">
+                {% if daily_data %}
+                <div style="overflow-x: auto;">
+                    <table class="table table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Evaluations</th>
+                                <th>Avg Hallucination</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for day in daily_data %}
+                            <tr>
+                                <td><strong>{{ day.date|date:"M d, Y" }}</strong></td>
+                                <td>{{ day.count }} evaluations</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar {% if day.avg_score >= 0.7 %}bg-danger{% elif day.avg_score >= 0.4 %}bg-warning{% else %}bg-success{% endif %}" 
+                                             style="width: {{ day.avg_score|multiply:100 }}%">
+                                            {{ day.avg_score|floatformat:2 }}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">Not enough data to display trend</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// For future Chart.js integration
+// You can add interactive charts here
+</script>
+{% endblock %}
