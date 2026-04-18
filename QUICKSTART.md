@@ -202,12 +202,11 @@ SERPER_API_KEY=your_key_here
 ```
 
 ### OpenAI API (Optional Advanced Features)
-1. Visit: https://platform.openai.com
-2. Create account and setup billing
-3. Get API key
-4. Add to `.env`:
+1. Visit: https://makersuite.google.com/app/apikey
+2. Create account and get your key
+3. Add to `.env`:
 ```
-OPENAI_API_KEY=sk-...
+GEMINI_API_KEY=your_key_here
 ```
 
 ---

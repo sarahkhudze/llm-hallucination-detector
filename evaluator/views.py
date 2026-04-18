@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse, HttpResponse
 from django.db.models import Avg, Count, Q
 from django.utils import timezone
@@ -20,6 +21,42 @@ def index(request):
             evaluation = form.save(commit=False)
             evaluation.user = request.user if request.user.is_authenticated else None
             evaluation.save()
+            
+            # Analyze the response
+            analyzer = HallucinationAnalyzer()
+            analysis = analyzer.analyze_response(
+                evaluation.prompt, 
+                evaluation.llm_response, 
+                evaluation.model_name
+            )
+            
+            # Update scores
+            evaluation.hallucination_score = analysis['hallucination_score']
+            evaluation.confidence_score = analysis['confidence_score']
+            evaluation.factuality_score = analysis['factuality_score']
+            evaluation.citation_accuracy = analysis['citation_accuracy']
+            evaluation.save()
+            
+            # Save fact checks
+            for fc in analysis.get('fact_checks', []):
+                FactCheck.objects.create(
+                    evaluation=evaluation,
+                    claim=fc.get('claim', ''),
+                    verdict=fc.get('verdict', 'UNVERIFIABLE'),
+                    confidence=fc.get('confidence', 0),
+                    evidence=fc.get('evidence', ''),
+                    source_url=fc.get('source_url', ''),
+                )
+            
+            # Save hallucination detections
+            for hall in analysis.get('hallucinations', []):
+                HallucinationDetection.objects.create(
+                    evaluation=evaluation,
+                    hallucination_type=hall.get('type', 'FABRICATION'),
+                    description=hall.get('description', ''),
+                    severity=hall.get('severity', 1),
+                    evidence=hall.get('evidence', ''),
+                )
             
             return redirect('evaluator:detail', evaluation_id=evaluation.id)
     else:
@@ -43,6 +80,7 @@ def index(request):
     return render(request, 'evaluator/index.html', context)
 
 
+@csrf_exempt
 def evaluate(request):
     """API endpoint for real-time evaluation"""
     if request.method == 'POST':

@@ -173,12 +173,12 @@ Score = (1 - Factuality) × 0.35
 SERPER_API_KEY=your_key_here
 ```
 
-### Using OpenAI API for Advanced Analysis
+### Using Google Gemini API for Advanced Analysis
 
-1. Get API key from https://platform.openai.com
+1. Get API key from https://makersuite.google.com/app/apikey
 2. Add to `.env`:
 ```
-OPENAI_API_KEY=sk-...
+GEMINI_API_KEY=your_key_here
 ```
 
 ## 📈 Metrics & Reports

@@ -231,12 +231,11 @@ python manage.py collectstatic --noinput
    ```
 
 #### OpenAI API
-1. Go to https://platform.openai.com
-2. Create account and billing setup
-3. Get API key
-4. Add to `.env`:
+1. Go to https://makersuite.google.com/app/apikey
+2. Create account and get your API key
+3. Add to `.env`:
    ```
-   OPENAI_API_KEY=sk-...
+   GEMINI_API_KEY=your_key_here
    ```
 
 ## Development Tips

@@ -8,7 +8,7 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-body text-center py-5">
-                <h1 class="mb-3">🔥 LLM Hallucination Detector</h1>
+                <h1 class="mb-3">LLM Hallucination Detector</h1>
                 <p class="lead mb-0">Detect when Large Language Models make up facts, give wrong citations, or sound confident but wrong</p>
             </div>
         </div>
@@ -53,25 +53,42 @@
                 <h5 class="mb-0"><i class="bi bi-question-circle"></i> Evaluate LLM Response</h5>
             </div>
             <div class="card-body">
-                <form method="post" id="evaluationForm">
+                <form method="post" id="evaluationForm" novalidate>
                     {% csrf_token %}
                     
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
                     <div class="mb-3">
-                        <label for="id_prompt" class="form-label"><strong>Prompt / Question</strong></label>
+                        <label for="id_prompt" class="form-label"><strong>Prompt / Question <span class="text-danger">*</span></strong></label>
                         {{ form.prompt }}
-                        <small class="form-text text-muted">Enter the question or prompt you gave to the LLM</small>
+                        {% if form.prompt.errors %}
+                        <div class="alert alert-danger mt-2">{{ form.prompt.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted d-block mt-2">Enter the question or prompt you gave to the LLM</small>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="id_llm_response" class="form-label"><strong>LLM Response</strong></label>
+                        <label for="id_llm_response" class="form-label"><strong>LLM Response <span class="text-danger">*</span></strong></label>
                         {{ form.llm_response }}
-                        <small class="form-text text-muted">Paste the complete response from the language model</small>
+                        {% if form.llm_response.errors %}
+                        <div class="alert alert-danger mt-2">{{ form.llm_response.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted d-block mt-2">Paste the complete response from the language model</small>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="id_model_name" class="form-label"><strong>LLM Model</strong></label>
+                        <label for="id_model_name" class="form-label"><strong>LLM Model <span class="text-danger">*</span></strong></label>
                         {{ form.model_name }}
-                        <small class="form-text text-muted">Select which LLM was used to generate the response</small>
+                        {% if form.model_name.errors %}
+                        <div class="alert alert-danger mt-2">{{ form.model_name.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted d-block mt-2">Select which LLM was used to generate the response</small>
                     </div>
                     
                     <div class="d-grid gap-2">
@@ -183,10 +200,21 @@
 
 {% block extra_js %}
 <script>
-document.getElementById('evaluationForm').addEventListener('submit', function(e) {
+// Debug: Check if form is being submitted
+console.log('Form script loaded');
+const form = document.getElementById('evaluationForm');
+console.log('Form found:', form);
+
+form.addEventListener('submit', function(e) {
+    console.log('Form submit event fired!');
     const submitBtn = this.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Analyzing...';
+});
+
+// Also check form inputs
+form.addEventListener('change', function(e) {
+    console.log('Form input changed:', e.target.name, e.target.value);
 });
 </script>
 {% endblock %}
